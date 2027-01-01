@@ -156,4 +156,12 @@ P_sw = 7 ! Sidewall tuning parameter
 do_random_fallout = .false.
 random_fallout_rate = 1.
 
+! Optional Sidewall-Plume Variance & Mechanistic Wall-Loss Closures (0 = off)
+sw_plume_gamma = 0.0
+sw_plume_length_frac = 0.12
+lsc_decorr_amp = 0.0
+c_wall_loss = 0.0
+wall_loss_mode = 0
+wall_loss_param = 1.0
+
 /

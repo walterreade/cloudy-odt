@@ -52,7 +52,7 @@ contains
         if (do_radiation) call initialize_radiation()
         if (do_special_effects) then
             if (simulation_mode == 'chamber') then
-                call initialize_special_effects((g * Tdiff * H**3) / (Tref * nu * kT))
+                call initialize_special_effects((g * Tdiff * H**3) / (Tref * nu * kT), Tdiff)
             else
                 ! TODO: parcel mode substitutes Re for Ra as a placeholder
                 call initialize_special_effects(reynolds_number)

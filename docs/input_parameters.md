@@ -280,6 +280,12 @@ Required when `simulation_mode = 'chamber'` and `do_special_effects = .true.`
 | `P_sw` | real | — | **— (required\*)** | Sidewall tuning parameter. |
 | `do_random_fallout` | logical | — | `.false.` | Enable stochastic fallout (droplet "perceived" height at the bottom boundary). |
 | `random_fallout_rate` | real | — | `1.` | Rate parameter for stochastic fallout. |
+| `sw_plume_gamma` | real | — | `0.0` | Stochastic sidewall-plume mixing amplitude in `[0, 0.85]` (`0.0` = uniform bulk nudging; `>0` = mean-preserving intermittent plumes respecting `Le = kT/Dv`). |
+| `sw_plume_length_frac` | real | — | `0.12` | Mean sidewall-plume vertical thickness as a fraction of domain height `H`. |
+| `lsc_decorr_amp` | real | — | `0.0` | Zero-mean heat- and vapor-conserving 3D lateral-LSC dipole amplitude scaled by `w_* = sqrt(g H Delta_B)` (`0.0` = off). |
+| `c_wall_loss` | real | — | `0.0` | Dimensionless turbulent/sweeping aerosol wall-deposition prefactor (`0.0` = off in modes `0, 5..8`). |
+| `wall_loss_mode` | integer | — | `0` | Mechanistic wall-loss closure (`0` = legacy Phase 1B, `1` = Brownian, `2` = phoretic, `3` = smooth turbophoresis, `4` = rough turbophoresis, `5` = LSC sweeping, `6` = hybrid, `7` = linear-`D^1`, `8` = saturating fibrous liner). |
+| `wall_loss_param` | real | — | `1.0` | Mode-specific wall-loss parameter (shear/phoretic multiplier in modes `2..7`; saturation diameter `D_sat` [µm] in mode `8`). |
 
 \* The sidewall parameters have no code default; supply them whenever `do_sidewalls = .true.`
 
