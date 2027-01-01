@@ -14,7 +14,8 @@ module droplets
                                      write_collisions, collisions_this_step, coalescences_this_step
     use collection_efficiency, only: coalescence_kernel, set_kernel_selector
     use DGM, only: integrate_ODE, set_aerosol_properties, do_kinetic_correction
-    use special_effects, only: do_random_fallout, random_fallout_rate
+    use special_effects, only: do_random_fallout, random_fallout_rate, &
+                               wall_loss_active, particle_wall_loss_rate
     use microphysics
     implicit none
 
@@ -140,7 +141,7 @@ contains
             call collision_coalescence_step(particles, current_n_particles, ldt, ltime)
             collisions_since_write = collisions_since_write + collisions_this_step
             coalescences_since_write = coalescences_since_write + coalescences_this_step
-            call verify_particle_fallout(particles, current_n_particles)
+            call verify_particle_fallout(particles, current_n_particles, ldt)
             do i = 1, current_n_particles
                 call particles(i)%update_gridcell()
             end do
@@ -347,7 +348,7 @@ contains
                 lparticles(i)%position = modulo(lparticles(i)%position, H)
             end do
         else
-            call verify_particle_fallout(lparticles, current_n_particles)
+            call verify_particle_fallout(lparticles, current_n_particles, ldt)
         end if
 
         ! For remaining particles, update gridcell index and properties
@@ -357,17 +358,26 @@ contains
 
     end subroutine move_particles_by_gravity
 
-    subroutine verify_particle_fallout(lparticle_array, n_particles)
+    subroutine verify_particle_fallout(lparticle_array, n_particles, ldt)
         ! Loops through each particle in the particle array and deteremines
         ! if the particle has fallen through the bottom boundary due to settling
         ! (i.e. this is called from the end of 'move_particles_by_gravity')
         ! 
-        ! Considers the special effect 'random_fallout' and reindexes the number
-        ! of active particles which remain in the domain
+        ! Considers the special effect 'random_fallout', optional mechanistic
+        ! chamber wall-loss modes 0..8 (`wall_loss_active()`), and reindexes the
+        ! number of active particles which remain in the domain.
         type(particle), intent(inout) :: lparticle_array(:)
         integer(i4), intent(inout) :: n_particles
+        real(dp), intent(in), optional :: ldt
         integer :: i, n_removed
-        real(dp) :: r, new_position
+        real(dp) :: r, new_position, k_wl, u_wl
+        logical :: check_wall_loss
+
+        check_wall_loss = .false.
+        if (present(ldt)) then
+            check_wall_loss = (simulation_mode == 'chamber') .and. do_special_effects &
+                              .and. wall_loss_active() .and. (ldt > 0.0_dp)
+        end if
 
         ! Update fallout flag for particles which settled out of the domain
         ! Coalesced particles (killed by CC) are already marked and skip
@@ -384,6 +394,14 @@ contains
                 else
                     lparticle_array(i)%fellout = .true.
                     lparticle_array(i)%position = 0.
+                end if
+            else if ( check_wall_loss ) then
+                k_wl = particle_wall_loss_rate(lparticle_array(i)%radius)
+                if ( k_wl > 0.0_dp ) then
+                    call random_number(u_wl)
+                    if ( u_wl < (1.0_dp - exp(-k_wl * ldt)) ) then
+                        lparticle_array(i)%fellout = .true.
+                    end if
                 end if
             end if
         end do
